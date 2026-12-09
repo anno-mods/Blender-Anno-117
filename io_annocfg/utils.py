@@ -147,8 +147,54 @@ def xml_smart(parent : ET.Element, key, value):
     xml_default(parent, key, value)
 
 def strip_invalid_brackets(file_path):
-    with open(file_path, 'r', encoding='utf-8') as f:
-        xml_text = f.read()
-    stripped =  re.sub(r'(<\/?\w+)\s+\[\w+\](?=[^>]*>)', r'\1', xml_text)
-    stripped =  re.sub(r'[\x00-\x1f\x7f-\x9f]', '', stripped) #remove unicode control characters
-    return stripped.replace(';', '')
+    """Normalize nonstandard Anno CFG markup in memory for XML parsing.
+
+    Preserve XML entities (e.g. &lt; and &amp;) and normal whitespace.
+    Never change the original game file on disk.
+    """
+    raw = Path(file_path).read_bytes()
+    try:
+        xml_text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # Some game CFGs contain non-UTF8 bytes inside model Name fields.
+        name_pattern = re.compile(rb"<Name>(.*?)</Name>", re.DOTALL)
+        repairs = [0]
+
+        def repair_name(match):
+            value = match.group(1)
+            try:
+                value.decode("utf-8")
+                return match.group(0)
+            except UnicodeDecodeError:
+                repairs[0] += 1
+                following = raw[match.end():match.end() + 1024]
+                path_match = re.search(
+                    rb"<(?:FileName|Filename|File|ModelFileName|ModelFile)>"
+                    rb"([^<]+\.(?:rdm|glb|cfg))</", following, re.I)
+                if path_match:
+                    filename = path_match.group(1).replace(b"\\", b"/").split(b"/")[-1]
+                    replacement = filename.rsplit(b".", 1)[0].decode("utf-8", "replace")
+                else:
+                    replacement = value.decode("utf-8", "replace")
+                replacement = (replacement.replace("&", "&amp;")
+                                          .replace("<", "&lt;")
+                                          .replace(">", "&gt;"))
+                return b"<Name>" + replacement.encode("utf-8") + b"</Name>"
+
+        raw = name_pattern.sub(repair_name, raw)
+        xml_text = raw.decode("utf-8", errors="replace")
+        print(f"Anno CFG compatibility: repaired {repairs[0]} invalid Name fields in {file_path}")
+
+    # Preserve normal tabs, CR and LF; remove only characters illegal in XML 1.0.
+    xml_text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "", xml_text)
+
+    # Anno-specific nonstandard element names such as <Common [CutOut]>.
+    # Normalize the *tag name* only, leaving tag text and XML entities untouched.
+    def normalize_tag(match):
+        tag = match.group(0)
+        tag = re.sub(r"\s+\[[^<>]*?\]", "", tag)
+        tag = re.sub(r";+\s*(?=>)", "", tag)
+        return tag
+
+    xml_text = re.sub(r"</?[A-Za-z_][^<>]*?>", normalize_tag, xml_text)
+    return xml_text

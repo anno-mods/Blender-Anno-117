@@ -1,4 +1,4 @@
-﻿
+
 from __future__ import annotations
 import bpy
 from bpy.types import Object as BlenderObject

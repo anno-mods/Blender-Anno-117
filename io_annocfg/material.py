@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import bpy
 from bpy.types import Object as BlenderObject
 import xml.etree.ElementTree as ET
@@ -12,7 +12,7 @@ from collections import defaultdict
 from .prefs import IO_AnnocfgPreferences
 from .utils import *
 
-from .shaders import a8_default_shader as SHADER
+from .shaders import default_shader as SHADER
 
 
 class Material:
@@ -228,9 +228,9 @@ class Material:
     
     def add_anno_shader(self, nodes):
         group = nodes.new(type='ShaderNodeGroup')
-        if not "A8_DefaultShader" in bpy.data.node_groups:
-            SHADER.A8_DefaultShader().create_anno_shader()            
-        group.node_tree = bpy.data.node_groups["A8_DefaultShader"]
+        if not "AnnoDefaultShader" in bpy.data.node_groups:
+            SHADER.AnnoDefaultShader().create_anno_shader()            
+        group.node_tree = bpy.data.node_groups["AnnoDefaultShader"]
         return group
         
     def as_blender_material(self):
@@ -277,23 +277,21 @@ class Material:
         
         emissive_color = self.add_shader_node(node_tree, "ShaderNodeCombineColor",
                             name = "cEmissiveColor",
-                            mode = "RGB",
                             position = (3, 6.5),
                             default_inputs = {
-                                "Red": self.colors["cEmissiveColor"][0],
-                                "Green": self.colors["cEmissiveColor"][1],
-                                "Blue": self.colors["cEmissiveColor"][2],
+                                "R": self.colors["cEmissiveColor"][0],
+                                "G": self.colors["cEmissiveColor"][1],
+                                "B": self.colors["cEmissiveColor"][2],
                             },
                             inputs = {}
         )
         c_diffuse_mult = self.add_shader_node(node_tree, "ShaderNodeCombineColor",
                             name = "cDiffuseColor",
-                            mode = "RGB",
                             position = (2, 6.5),
                             default_inputs = {
-                                "Red": self.colors["cDiffuseColor"][0],
-                                "Green": self.colors["cDiffuseColor"][1],
-                                "Blue": self.colors["cDiffuseColor"][2],
+                                "R": self.colors["cDiffuseColor"][0],
+                                "G": self.colors["cDiffuseColor"][1],
+                                "B": self.colors["cDiffuseColor"][2],
                             },
                             inputs = {}
         )

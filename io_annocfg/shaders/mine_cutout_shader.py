@@ -1,4 +1,5 @@
 from .shader_base import AnnoBasicShader
+from .default_shader import AnnoDefaultShader
 from .shader_components import *
 from .shader_node_templates import ShaderTemplate
 
@@ -7,8 +8,9 @@ class MineCutoutShader(AnnoBasicShader):
     def __init__(self):
         super().__init__()
         self.shader_id = "AnnoMineCutoutShader"
+        self.material_properties["VertexFormat"] = "P4h"
         self.material_properties["ShaderID"] = "4"        
-        self.compose(ShortDefaultVertexFormatShaderComponent())
+        self.add_link(IntegerLink("NumBonesPerVertex", "NumBonesPerVertex", 0))
         self.compose(CutoutComponent())
         self.add_link(FlagLink("Disable Revive Distance", "DisableReviveDistance"))
 
