@@ -18,8 +18,8 @@
 
 bl_info = {
     "name": "Anno 117 Blender Addon",
-    "author": "xormenter",
-    "version": (4, 0, 0),
+    "author": "Cali Viper",
+    "version": (4, 0, 4),
     "blender": (5, 1, 0),
     "location": "File > Import > Anno (.cfg)",
     "description": "Allows creating, importing and exporting configuration files for Anno 117 3d models.",

@@ -21,7 +21,7 @@ class AbstractLink:
         self.default_value = default_value
 
     def has_socket(self):
-        return self.socket_type is not "NoSocket"
+        return self.socket_type != "NoSocket"
 
     def has_default_value(self):
         return self.default_value is not None
@@ -370,6 +370,9 @@ class EnumLink(AbstractLink):
             displayed = next((d for d, e in self.mapping.items() if str(e) == subnode.text), None)
             if displayed is not None:
                 value = displayed
+            else:
+                print(f"[io_annocfg] <{self.flag_key}>{subnode.text}</{self.flag_key}> is not a known option "
+                      f"for this shader; it will be exported as '{self.mapping.get(value, value)}'.")
         if value is None:
             return
         try:

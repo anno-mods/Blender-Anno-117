@@ -193,13 +193,45 @@ converter_by_tag = {
     "Line" : StringConverter # fix crash for ifo files (feedback area) TODO: represent this as a blender object
 }
 
+# Blender IntProperty is a signed 32-bit int. Anno 117 cfgs contain larger values
+# (hashes, 64-bit IDs, unsigned GUIDs), which would raise
+# "value not in 'int' range" - those are kept as strings so they round-trip exactly.
+INT32_MIN = -2**31
+INT32_MAX = 2**31 - 1
+
+def fits_int32(value_string):
+    try:
+        return INT32_MIN <= int(value_string) <= INT32_MAX
+    except (ValueError, TypeError):
+        return False
+
+def is_lossless_int32(value_string):
+    """True if value_string can be stored in a Blender IntProperty and written
+    back by str() as exactly the same text (no "007", "+5", "-0", overflow)."""
+    if not fits_int32(value_string):
+        return False
+    return str(int(value_string)) == value_string
+
+def log_string_fallback(tag, value_string):
+    print(f"[io_annocfg] <{tag}>{value_string}</{tag}>: integer not representable "
+          f"as Blender 32-bit int (range {INT32_MIN}..{INT32_MAX}) or non-canonical; "
+          f"kept as string, exported unchanged.")
+
 def get_converter_for(tag, value_string):
     if tag in converter_by_tag:
-        return converter_by_tag[tag]
+        converter = converter_by_tag[tag]
+        if converter is IntConverter and not is_lossless_int32(value_string):
+            log_string_fallback(tag, value_string)
+            return StringConverter
+        return converter
     if value_string.startswith("_COLOR["):
         return ColorConverter
-    if value_string.isnumeric() or value_string.lstrip("-").isnumeric():
-        return IntConverter
+    digits = value_string[1:] if value_string.startswith("-") else value_string
+    if digits.isascii() and digits.isdigit():
+        if is_lossless_int32(value_string):
+            return IntConverter
+        log_string_fallback(tag, value_string)
+        return StringConverter
     if is_type(float, value_string):
         return FloatConverter
 
@@ -265,6 +297,13 @@ class XMLPropertyGroup(PropertyGroup):
         for item in self.int_properties:
             if item.tag == tag:
                 return item.value
+        # Large integers (outside int32) are stored as strings
+        for item in self.string_properties:
+            if item.tag == tag:
+                try:
+                    return int(item.value)
+                except ValueError:
+                    pass
         return default
     
     def set(self, tag, value_string, replace = False):
@@ -290,6 +329,15 @@ class XMLPropertyGroup(PropertyGroup):
         if tag == "FileName":
             properties = self.filename_properties
         if replace:
+            # The value may previously have been stored under a different type
+            # (e.g. int -> string when it grew past int32), so drop stale entries.
+            for container in properties_by_converter.values():
+                if container is properties:
+                    continue
+                for i, item in enumerate(container):
+                    if item.tag == tag:
+                        container.remove(i)
+                        break
             for item in properties:
                 if item.tag == tag:
                     item.value = value
