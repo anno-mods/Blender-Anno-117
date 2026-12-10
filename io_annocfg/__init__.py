@@ -17,14 +17,14 @@
 # ##### END GPL LICENSE BLOCK #####
 
 bl_info = {
-    "name": "Annocfg ImportExport for Blender 5.2",
+    "name": "Anno 117 Blender Addon",
     "author": "Cali Viper",
-    "version": (4, 0, 13),
-    "blender": (5, 2, 0),
+    "version": (4, 0, 4),
+    "blender": (5, 1, 0),
     "location": "File > Import > Anno (.cfg)",
-    "description": "Allows importing and exporting configuration Anno 3d models into Blender 5.2.",
-    "doc_url": "https://github.com/xormenter/Blender-Anno-.cfg-Import-Addon",
-    "tracker_url": "https://github.com/xormenter/Blender-Anno-.cfg-Import-Addon/issues",
+    "description": "Allows creating, importing and exporting configuration files for Anno 117 3d models.",
+    "doc_url": "https://github.com/anno-mods/Blender-Anno-117",
+    "tracker_url": "https://github.com/anno-mods/Blender-Anno-117/issues",
     "category": "Import-Export",
 }
 

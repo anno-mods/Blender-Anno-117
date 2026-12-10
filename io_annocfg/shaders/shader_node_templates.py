@@ -25,32 +25,30 @@ class ShaderTemplate:
 
     def add_diffuse(self, diffuse_key, diffuse_multiplier_key):
         # Mixes Diffuse and cDiffuse
-        mix_c_diffuse = self.add_shader_node(self.anno_shader, "ShaderNodeMix",
+        mix_c_diffuse = self.add_shader_node(self.anno_shader, "ShaderNodeMixRGB",
                                         position = (1, 4),
                                         default_inputs = {
                                             0 : 1.0,
                                         },
                                         inputs = {
-                                            6 : self.inputs[diffuse_multiplier_key],
-                                            7 : self.inputs[diffuse_key],
+                                            "Color1" : self.inputs[diffuse_multiplier_key],
+                                            "Color2" : self.inputs[diffuse_key],
                                         },
-                                        data_type = "RGBA",
                                         blend_type = "MULTIPLY",
                                     )
 
-        final_diffuse = self.add_shader_node(self.anno_shader, "ShaderNodeMix",
+        final_diffuse = self.add_shader_node(self.anno_shader, "ShaderNodeMixRGB",
                                     position = (2, 3),
                                     default_inputs = {
-                                        7 : (1.0, 1.0, 1.0, 1.0),
-                                        0 : 1.0
+                                        "Color2" : (1.0, 1.0, 1.0, 1.0),
+                                        "Fac" : 1.0
                                     },
                                     inputs = {
-                                        6 : mix_c_diffuse.outputs["Result"],
+                                        "Color1" : mix_c_diffuse.outputs["Color"],
                                     },
-                                    data_type = "RGBA",
                                     blend_type = "MULTIPLY",
                                 )
-        self.anno_shader.links.new(self.bdsf.inputs["Base Color"], final_diffuse.outputs[2])
+        self.anno_shader.links.new(self.bdsf.inputs["Base Color"], final_diffuse.outputs["Color"])
         self.anno_shader.links.new(self.bdsf.inputs["Alpha"], self.inputs["Alpha"])
         return final_diffuse 
 
@@ -62,7 +60,7 @@ class ShaderTemplate:
                                     },
                     )
         
-        self.anno_shader.links.new(diffuse.inputs["Factor"], dye_mask.outputs["Val"])
+        self.anno_shader.links.new(diffuse.inputs["Fac"], dye_mask.outputs["Val"])
         return dye_mask
 
     def add_normal(self, normal_key, add_height = False):
@@ -123,6 +121,7 @@ class ShaderTemplate:
         
         combine_normal = self.add_shader_node(self.anno_shader, "ShaderNodeCombineColor",
                                         position = (4, 2),
+                                        mode = "RGB",
                                         inputs = {
                                             "Red" : separate_normal.outputs["Red"],
                                             "Green" : separate_normal.outputs["Green"],
@@ -211,7 +210,7 @@ class ShaderTemplate:
                             operation = "MULTIPLY",
                             position = (2, -1),
                             inputs = {
-                                0 : diffuse.outputs["Result"],
+                                0 : diffuse.outputs["Color"],
                                 1 : scaled_emissive_color.outputs["Vector"],
                             }
         )
@@ -250,20 +249,19 @@ class ShaderTemplate:
                             }
         )
         
-        final_emission_color = self.add_shader_node(self.anno_shader, "ShaderNodeMix",
-                            data_type = "RGBA",
+        final_emission_color = self.add_shader_node(self.anno_shader, "ShaderNodeMixRGB",         
                             blend_type = "MIX",
                             position = (5, -1),
                             default_inputs = {
-                                6 : (0.0, 0.0 ,0.0, 1.0)
+                                "Color1" : (0.0, 0.0 ,0.0, 1.0)
                             },
                             inputs = {
-                                0 : location_masked_emission.outputs["Vector"],
-                                7 : combined_emissive_color.outputs["Vector"],
+                                "Fac" : location_masked_emission.outputs["Vector"],
+                                "Color2" : combined_emissive_color.outputs["Vector"],
                             }
         )
 
-        self.anno_shader.links.new(self.bdsf.inputs["Emission Color"], final_emission_color.outputs[2])
+        self.anno_shader.links.new(self.bdsf.inputs["Emission Color"], final_emission_color.outputs["Color"])
     
         
     def add_shader_node(self, node_tree, node_type, **kwargs):
@@ -276,15 +274,6 @@ class ShaderTemplate:
 
         if "name" in kwargs and not "label" in kwargs:
             kwargs["label"] = kwargs["name"]
-
-        # Blender 5.x replaced MixRGB with the typed Mix node.  Set the
-        # data type before resolving its sockets, since the RGBA sockets
-        # are only exposed after data_type is set.
-        if node_type == "ShaderNodeMix" and "data_type" in kwargs:
-            node.data_type = kwargs.pop("data_type")
-
-        if node_type == "ShaderNodeSeparateColor" and "mode" in kwargs:
-            node.mode = kwargs.pop("mode")
 
         for input_key, default_value in kwargs.pop("default_inputs", {}).items():
             print(input_key)

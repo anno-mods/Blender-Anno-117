@@ -10,8 +10,15 @@ class A8_DecalShader(AnnoBasicShader):
         self.shader_id = "A8_DecalShader"
         self.material_properties["ShaderID"] = "1"        
         self.material_properties["NumBonesPerVertex"] = "0"
-        self.add_link(EnumLink("VertexFormat", "VertexFormat", { "Decal (P3f_N3f_G3f_T2f_T1f_T1f_T1f)": "P3f_N3f_G3f_T2f_T1f_T1f_T1f" }))
-        self.compose(VertexFormatShaderComponent())
+        # Decal meshes come in more than one vertex layout. Offer all known formats so
+        # import selects the one in the source cfg and export writes it back unchanged.
+        # (Forcing a single format breaks decals whose .rdm uses the standard layout.)
+        self.add_link(EnumLink("VertexFormat", "VertexFormat", {
+            "Decal (P3f_N3f_G3f_T2f_T1f_T1f_T1f)": "P3f_N3f_G3f_T2f_T1f_T1f_T1f",
+            "Standard (P4h_N4b_G4b_B4b_T2h)": "P4h_N4b_G4b_B4b_T2h",
+            "Joints (P4h_N4b_G4b_B4b_T2h_I4b)": "P4h_N4b_G4b_B4b_T2h_I4b",
+            "Weighted Joints (P4h_N4b_G4b_B4b_T2h_I4b_W4b)": "P4h_N4b_G4b_B4b_T2h_I4b_W4b",
+            "4 Weighted Joins (P4h_N4b_G4b_B4b_T2h_I4b_I4b_I4b_I4b_W4b_W4b_W4b_W4b)": "P4h_N4b_G4b_B4b_T2h_I4b_I4b_I4b_I4b_W4b_W4b_W4b_W4b" }))
         self.compose(A8_MetallicComponent())
         self.compose(A8_DiffuseComponent())
         self.compose(A8_NormalComponent())

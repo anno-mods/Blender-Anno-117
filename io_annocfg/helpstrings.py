@@ -1,4 +1,4 @@
-from collections import ChainMap
+﻿from collections import ChainMap
 shader_info =  {
         'ABSOLUTE_TERRAIN_ADAPTION':["Terrain adaption is absolute (model_cutout.fx): Vertices are absolutely adapted to the exact terrain height. Note: Needs 'Adjust to terrain height' to be enabled. [type=bool, default=false]", "Terrain adaption is absolute (model_materials.fxh): Vertices are absolutely adapted to the exact terrain height. Note: Needs 'Adjust to terrain height' to be enabled. [type=bool, default=false]"],
         'ADJUST_TO_TERRAIN_HEIGHT':['Adjust to terrain height (cloth.fx): Every vertex position is adjusted according to the terrain height [default=false]', 'Adjust to terrain height (model_lowpoly.fx): Every vertex position is adjusted according to the terrain height [default=false]', 'Adjust to terrain height (model_materials.fxh): Every vertex position is adjusted according to the terrain height [default=false]'],
